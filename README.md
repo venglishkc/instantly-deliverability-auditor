@@ -1,61 +1,81 @@
 # Instantly Deliverability Auditor
 
-A command-line tool that audits cold-email campaigns in [Instantly](https://instantly.ai) against a deliverability standard and reports every campaign that drifts from it — before bad settings quietly burn your sender reputation.
+A small Python command-line tool that turns an outbound sending policy into repeatable, fail-closed campaign checks. It reads the current Instantly API v2 campaign and analytics shapes, explains every violation, and exits non-zero when a critical issue is present.
 
-Built after manually QA-ing ~25 live campaigns and finding the same failure modes over and over: per-campaign daily limits set far too high, 24/7 sending windows, missing unsubscribe headers, open-tracking left on, and campaigns running with a high bounce count that should have been paused.
+![Offline audit fixture report](docs/audit-report.svg)
 
-## What it checks
+## Business problem
 
-| Check | Default rule |
+Campaign settings drift quietly: a daily limit changes, a weekend schedule is enabled, tracking is turned on, or an active campaign loses its sending accounts. Manual spot checks are difficult to repeat and easy to document inconsistently. This tool makes the policy explicit and produces both a human report and machine-readable JSON.
+
+## Architecture and data flow
+
+```text
+Instantly API v2
+  ├─ GET /api/v2/campaigns (paginated settings)
+  └─ GET /api/v2/campaigns/analytics (send + bounce counts)
+                  │
+                  ▼
+          deterministic rules engine
+                  │
+          ┌───────┴────────┐
+          ▼                ▼
+     terminal report    JSON report
+          │
+          └─ exit 0 pass / 1 critical / 2 execution failure
+```
+
+The API client is intentionally thin. `audit_campaign()` is a pure function that accepts one campaign plus its analytics, so the rules can be tested without a network or account.
+
+## Checks
+
+| Check | Default policy |
 |---|---|
-| Per-campaign daily limit | ≤ 25 |
-| Sending window | business hours only (no 24/7) |
+| Per-campaign daily limit | 25 or fewer |
+| Sending schedule | weekdays, 08:00–18:00 |
 | Plain-text sending | required |
 | List-unsubscribe header | required |
-| Stop-on-auto-reply | required |
-| Open tracking | must be off |
-| Sequence cadence | step gaps of 3 / 5 / 7 days |
-| Bounce health | < 3% rate, hard stop at 100 bounces |
-| Active campaign senders | must have ≥ 1 connected sender |
+| Stop on auto-reply | required |
+| Open tracking | off |
+| Sequence cadence | 3 / 5 / 7 day gaps |
+| Bounce health | 3% maximum; hard stop at 100 bounces |
+| Active campaign senders | at least one account in `email_list` |
 
-All thresholds live in the `RULES` dict at the top of `auditor.py` — edit them to match your own sending policy.
+Missing required API fields or analytics fail closed as `audit_data` issues instead of silently passing.
 
-## Usage
+## Setup and usage
 
 ```bash
-export INSTANTLY_API_KEY=...          # never hard-code this
+python -m venv .venv
+# Windows: .venv\Scripts\activate
+# macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
-python auditor.py                     # prints an audit report
-python auditor.py --json report.json  # also writes a machine-readable report
+
+# Reproducible offline demo; exits 1 because one fixture is intentionally unsafe.
+python auditor.py --fixture examples/campaigns.json --json report.json
+
+# Live read-only audit.
+$env:INSTANTLY_API_KEY="your_v2_key_here"   # PowerShell
+python auditor.py --json report.json
 ```
 
-The process exits non-zero if any campaign has a **critical** issue, so it drops straight into a cron job or CI step that alerts you when something needs attention.
+The API key needs read access for campaigns and campaign analytics. The tool never activates, pauses, or edits a campaign.
 
-## Example output
+## Tests and failure handling
 
-```
-INSTANTLY DELIVERABILITY AUDIT
-========================================
-Campaigns audited : 25
-Passing           : 22
-With issues       : 3
-With CRITICAL     : 1
-========================================
-
-[active] AI SDR  (id=...)
-   ‼ critical daily_limit: daily limit 201 > max 25
-   ‼ critical bounces: 720 bounces (>= 100); pause and investigate
-   • warning  open_tracking: open tracking on; hurts deliverability
+```bash
+python -m unittest discover -s tests -v
 ```
 
-## Design notes
+The tests cover a passing campaign, multiple critical violations, missing analytics, multi-page API responses, and the offline CLI/JSON path. HTTP errors, invalid response shapes, malformed fixtures, and missing credentials exit with status `2` and a concise error on stderr.
 
-- **The rules engine is the product.** The HTTP client is deliberately thin and isolated in `InstantlyClient` so the audit logic stays readable and testable without a network.
-- **Defensive parsing.** Campaign fields are read with `.get()` and fallbacks so a minor API shape change degrades gracefully instead of crashing.
-- **Verify the API surface.** The endpoint paths and field names in `InstantlyClient` are kept in one place and should be confirmed against the current Instantly API docs before running — they are not guaranteed-correct API syntax.
+## Verified case study
+
+The included offline fixture proves the rule engine can distinguish one policy-compliant campaign from one campaign containing an excessive daily limit, an all-day/weekend schedule, missing unsubscribe protection, tracking, unsafe bounce volume, and zero senders. The repository does not claim a live deliverability lift or production incident reduction; those outcomes require account-level before/after evidence.
 
 ## Files
 
-- `auditor.py` — the tool (rules engine, audit logic, reporter, thin API client).
-- `requirements.txt` — just `requests`.
-- `.env.example` — the one variable you need.
+- `auditor.py` — API client, deterministic rules, reporting, and CLI.
+- `examples/campaigns.json` — official-shape offline demo data.
+- `tests/test_auditor.py` — standard-library unit tests.
+- `.env.example` — credential name only; no key is committed.

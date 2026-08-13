@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="640" viewBox="0 0 1200 640" role="img" aria-labelledby="title desc">
+  <title id="title">Instantly Deliverability Auditor fixture report</title>
+  <desc id="desc">Terminal-style output showing one passing and one critical campaign.</desc>
+  <rect width="1200" height="640" rx="18" fill="#0d1117"/>
+  <rect width="1200" height="52" rx="18" fill="#161b22"/>
+  <circle cx="28" cy="26" r="7" fill="#ff5f56"/>
+  <circle cx="52" cy="26" r="7" fill="#ffbd2e"/>
+  <circle cx="76" cy="26" r="7" fill="#27c93f"/>
+  <text x="600" y="32" text-anchor="middle" fill="#8b949e" font-family="Segoe UI, sans-serif" font-size="14">python auditor.py --fixture examples/campaigns.json</text>
+  <g font-family="Consolas, monospace" font-size="19" fill="#c9d1d9">
+    <text x="42" y="92" fill="#58a6ff">INSTANTLY DELIVERABILITY AUDIT</text>
+    <text x="42" y="124">========================================</text>
+    <text x="42" y="156">Campaigns audited : 2</text>
+    <text x="42" y="188">Passing           : <tspan fill="#3fb950">1</tspan></text>
+    <text x="42" y="220">With issues       : 1</text>
+    <text x="42" y="252">With CRITICAL     : <tspan fill="#f85149">1</tspan></text>
+    <text x="42" y="284">========================================</text>
+    <text x="42" y="326" fill="#f85149">[active] Unsafe campaign  (id=demo-fail)</text>
+    <text x="62" y="360">!! critical daily_limit: daily limit 201 &gt; max 25</text>
+    <text x="62" y="394">!! critical schedule: sending outside allowed business days</text>
+    <text x="62" y="428">!! critical unsubscribe_header: list-unsubscribe header is disabled</text>
+    <text x="62" y="462">!! critical bounces: 120 bounces (&gt;= 100)</text>
+    <text x="62" y="496">!! critical no_senders: active campaign has 0 connected senders</text>
+    <text x="62" y="530" fill="#d29922">- warning open_tracking: open tracking is enabled</text>
+    <text x="42" y="580" fill="#8b949e">Exit status: 1 · machine-readable report written to report.json</text>
+  </g>
+</svg>

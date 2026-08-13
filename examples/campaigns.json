@@ -1,0 +1,66 @@
+{
+  "campaigns": [
+    {
+      "id": "demo-pass",
+      "name": "Healthy campaign",
+      "status": 1,
+      "daily_limit": 25,
+      "campaign_schedule": {
+        "schedules": [
+          {
+            "timing": {"from": "09:00", "to": "17:00"},
+            "days": {"0": true, "1": true, "2": true, "3": true, "4": true, "5": false, "6": false},
+            "timezone": "America/New_York"
+          }
+        ]
+      },
+      "text_only": true,
+      "insert_unsubscribe_header": true,
+      "stop_on_auto_reply": true,
+      "open_tracking": false,
+      "email_list": ["sender@example.com"],
+      "sequences": [
+        {
+          "steps": [
+            {"type": "email", "delay": 0, "delay_unit": "days"},
+            {"type": "email", "delay": 3, "delay_unit": "days"},
+            {"type": "email", "delay": 5, "delay_unit": "days"},
+            {"type": "email", "delay": 7, "delay_unit": "days"}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-fail",
+      "name": "Unsafe campaign",
+      "status": 1,
+      "daily_limit": 201,
+      "campaign_schedule": {
+        "schedules": [
+          {
+            "timing": {"from": "00:00", "to": "23:59"},
+            "days": {"0": true, "1": true, "2": true, "3": true, "4": true, "5": true, "6": true},
+            "timezone": "America/New_York"
+          }
+        ]
+      },
+      "text_only": false,
+      "insert_unsubscribe_header": false,
+      "stop_on_auto_reply": false,
+      "open_tracking": true,
+      "email_list": [],
+      "sequences": [
+        {
+          "steps": [
+            {"type": "email", "delay": 0, "delay_unit": "days"},
+            {"type": "email", "delay": 1, "delay_unit": "days"}
+          ]
+        }
+      ]
+    }
+  ],
+  "analytics": [
+    {"campaign_id": "demo-pass", "emails_sent_count": 1000, "bounced_count": 10},
+    {"campaign_id": "demo-fail", "emails_sent_count": 500, "bounced_count": 120}
+  ]
+}
